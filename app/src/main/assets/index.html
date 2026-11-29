@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Auto Shortcut Maker</title>
+  <style>
+    :root {
+      --bg: #0f111a;
+      --card: #181c2a;
+      --card2: #202638;
+      --border: #2d354d;
+      --text: #f3f5fc;
+      --muted: #9aa3be;
+      --accent: #7c5cff;
+      --accent2: #5b8cff;
+      --ok: #2ecc71;
+      --warn: #f39c12;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 14px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    h1 { font-size: 20px; margin: 0 0 4px; }
+    .sub { color: var(--muted); font-size: 13px; margin-bottom: 12px; }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      border: 1px solid var(--border);
+      background: var(--card2);
+      color: var(--text);
+      padding: 10px 13px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      flex: 1;
+      min-width: 130px;
+    }
+    button.primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border: none;
+      color: #fff;
+    }
+    button.success {
+      background: #1f7a4c;
+      border-color: #2ecc71;
+      color: #fff;
+    }
+    button:disabled { opacity: 0.45; }
+    .status {
+      margin-top: 10px;
+      font-size: 13px;
+      color: #8ab4ff;
+    }
+    .filters {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    input[type="text"] {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card2);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+    .app-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .app-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .app-card.matched {
+      border-color: rgba(124, 92, 255, 0.65);
+    }
+    .ico-pair {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .ico {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      object-fit: cover;
+      background: #10131e;
+      border: 1px solid var(--border);
+    }
+    .arrow { color: var(--muted); font-size: 14px; }
+    .info { flex: 1; min-width: 0; }
+    .title {
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .pkg {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .badge {
+      display: inline-block;
+      margin-top: 3px;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 8px;
+      background: rgba(124, 92, 255, 0.2);
+      color: #c6b8ff;
+    }
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .mini-btn {
+      min-width: 0;
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 9px;
+    }
+  
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 7, 12, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 460px;
+      max-height: 82vh;
+      display: flex;
+      flex-direction: column;
+      padding: 14px;
+    }
+    .modal-title { font-size: 15px; font-weight: 700; margin-bottom: 10px; }
+    .modal-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      overflow-y: auto;
+      padding: 4px 0 10px;
+    }
+    .pick-tile {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+    .pick-tile img { width: 42px; height: 42px; border-radius: 9px; object-fit: cover; }
+    .pick-tile span {
+      font-size: 10px;
+      color: var(--muted);
+      width: 100%;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+  
+    .palette-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+    .swatch-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.22);
+      cursor: pointer;
+      flex: 0 0 auto;
+    }
+    .wheel-wrap {
+      position: relative;
+      width: 240px;
+      height: 240px;
+      margin: 8px auto 12px;
+      border-radius: 50%;
+      touch-action: none;
+      user-select: none;
+    }
+    .wheel-wrap img {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      display: block;
+      pointer-events: none;
+    }
+    .wheel-cursor {
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 0 0 1.5px rgba(0,0,0,0.75);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      left: 50%;
+      top: 50%;
+    }
+    .color-preview-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+    }
+    .color-box {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: #ff3b30;
+    }
+
+  
+    .tabs-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card2);
+      color: var(--text);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .target-switch {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .target-pill {
+      flex: 1;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card2);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .target-pill.active {
+      outline: 2px solid var(--accent);
+      background: #22263f;
+    }
+    .recolor-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+    .recolor-card {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px;
+      text-align: center;
+    }
+    .recolor-card img {
+      width: 52px;
+      height: 52px;
+      border-radius: 12px;
+      display: block;
+      margin: 0 auto 4px;
+      background: repeating-conic-gradient(#262a3a 0% 25%, #181b26 0% 50%) 50% / 12px 12px;
+    }
+    .recolor-name {
+      font-size: 10px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+  </style>
+</head>
+<body>
+  <h1>Auto Shortcut Maker</h1>
+  <div class="sub">Автоподбор перекрашенных иконок из галереи и создание ярлыков-приложений</div>
+
+  <div class="tabs-bar">
+    <button class="tab-btn active" id="tabPaletteBtn" data-tab="palette">Палитра и перекраска</button>
+    <button class="tab-btn" id="tabShortcutsBtn" data-tab="shortcuts">Ярлыки</button>
+  </div>
+
+  <div class="panel" id="paletteSection">
+    <div class="target-switch">
+      <button class="target-pill active" id="targetBgBtn" data-target="bg">Фон: <span id="bgHexBadge">#2A2438</span></button>
+      <button class="target-pill" id="targetIconBtn" data-target="icon">Иконка: <span id="iconHexBadge">#FFFFFF</span></button>
+    </div>
+    <div class="row" style="align-items:center;margin-bottom:6px;gap:8px;flex-wrap:wrap;">
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);cursor:pointer;">
+        <input type="checkbox" id="noBgCheckbox" />
+        Без фона
+      </label>
+      <select id="recolorModeSelect" style="background:var(--card2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px 8px;font-size:12px;">
+        <option value="photo2" selected>Стиль: как на 2-м фото</option>
+        <option value="adaptive">Режим: adaptive</option>
+        <option value="strict2">Режим: strict2</option>
+      </select>
+      <button id="presetPhoto2Btn" style="padding:6px 8px;font-size:12px;">Коричневый пресет</button>
+      <button id="openWheelBtn">Колесо цветов</button>
+    </div>
+    <div class="palette-bar">
+      <div class="swatch-dot" data-hex="#FF5A5F" style="background:#FF5A5F;" title="#FF5A5F"></div>
+      <div class="swatch-dot" data-hex="#FFB800" style="background:#FFB800;" title="#FFB800"></div>
+      <div class="swatch-dot" data-hex="#2ECC71" style="background:#2ECC71;" title="#2ECC71"></div>
+      <div class="swatch-dot" data-hex="#3498DB" style="background:#3498DB;" title="#3498DB"></div>
+      <div class="swatch-dot" data-hex="#9B59B6" style="background:#9B59B6;" title="#9B59B6"></div>
+      <div class="swatch-dot" data-hex="#FFFFFF" style="background:#FFFFFF;" title="#FFFFFF"></div>
+      <div class="swatch-dot" data-hex="#1E1B2E" style="background:#1E1B2E;" title="#1E1B2E"></div>
+      <input type="text" id="hexDirectInput" value="#2A2438" placeholder="#f2f2f2" maxlength="7"
+        style="width:88px;padding:5px 8px;border-radius:8px;border:1px solid var(--border);background:var(--card2);color:var(--text);font-size:12px;font-family:monospace;" />
+      <span class="sub" id="activeHexLabel" style="margin:0;">Цель: Фон (#2A2438)</span>
+    </div>
+    <div class="row" style="margin-top:8px;">
+      <button class="primary" id="pickGalleryBtn">Загрузить из галереи</button>
+      <button id="pickFolderBtn">Выбрать папку</button>
+    </div>
+    <div class="row" style="margin-top:8px;">
+      <button class="success" id="applyRecolorAllBtn">Перекрасить в памяти</button>
+      <button id="goShortcutsBtn">К ярлыкам →</button>
+    </div>
+    <div class="recolor-grid" id="recolorPreviewGrid"></div>
+    <div class="status" id="statusText">Загрузи иконки и выбери цвета фона и самой иконки.</div>
+  </div>
+
+  <div class="panel" id="shortcutsSection" style="display:none;">
+    <div class="row">
+      <button class="success" id="pinAllBtn" disabled>Создать все подобранные (0)</button>
+      <button id="filterMatchedBtn">Только подобранные: ВЫКЛ</button>
+    </div>
+    <div class="filters">
+      <input type="text" id="searchInput" placeholder="Поиск приложения или пакета..." />
+    </div>
+    <div class="status" id="shortcutsStatusText">Сканирование установленных приложений...</div>
+  </div>
+
+  <div class="app-list" id="appList"></div>
+
+  
+  <div class="modal-backdrop" id="wheelModal">
+    <div class="modal">
+      <div class="modal-title">Круговое колесо цветов</div>
+      <div class="wheel-wrap" id="wheelWrap">
+        <img src="color_wheel.png" alt="Колесо цветов" />
+        <div class="wheel-cursor" id="wheelCursor"></div>
+      </div>
+      <div class="color-preview-row">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="color-box" id="wheelPreviewBox"></div>
+          <div>
+            <div id="wheelHexText" style="font-weight:700;font-size:14px;">#6C5CE7</div>
+            <div id="wheelHslText" style="font-size:11px;color:var(--muted);">H: 247° S: 73%</div>
+          </div>
+        </div>
+        <button class="primary" id="wheelApplyBtn" style="flex:0 0 auto;">Применить</button>
+      </div>
+      <div class="row">
+        <button id="wheelCloseBtn">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="pickerModal">
+    <div class="modal">
+      <div class="modal-title" id="pickerTitle">Выбор иконки</div>
+      <div class="modal-grid" id="pickerGrid"></div>
+      <div class="row">
+        <button id="pickerExternalBtn">Другой файл из галереи</button>
+        <button id="pickerCloseBtn">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+
+  <script>
+    const state = {
+      apps: [],
+      galleryIcons: [],
+      onlyMatched: false,
+      query: '',
+      batchQueue: [],
+      batchIndex: 0
+    };
+
+    const statusText = document.getElementById('statusText');
+    const appList = document.getElementById('appList');
+    const pinAllBtn = document.getElementById('pinAllBtn');
+    const filterMatchedBtn = document.getElementById('filterMatchedBtn');
+    const searchInput = document.getElementById('searchInput');
+
+    window.onNativeLoading = function(msg) {
+      statusText.textContent = msg;
+    };
+
+    window.onAppsLoaded = function(jsonStr) {
+      try {
+        state.apps = JSON.parse(jsonStr || '[]');
+        statusText.textContent = `Найдено приложений: ${state.apps.length}. Выбери иконки из галереи или папку.`;
+        render();
+      } catch (e) {
+        statusText.textContent = 'Ошибка чтения списка приложений';
+      }
+    };
+
+    function safeJsonParseArray(raw) {
+      if (!raw) return [];
+      try {
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_) {
+        const sanitized = String(raw).replace(/[\u0000-\u001F]+/g, ' ');
+        const parsed = JSON.parse(sanitized);
+        return Array.isArray(parsed) ? parsed : [];
+      }
+    }
+
+    window.onGalleryIconsMatched = function(matchesJsonStr, galleryJsonStr, newlyAdded) {
+      try {
+        state.apps = safeJsonParseArray(matchesJsonStr);
+        state.galleryIcons = safeJsonParseArray(galleryJsonStr);
+        const matchedCount = state.apps.filter(a => a && !!a.matchedIconId).length;
+        statusText.textContent = `Загружено из галереи: ${state.galleryIcons.length}. Автоматически подобрано: ${matchedCount} прил.`;
+        if (typeof render === 'function') render();
+        try {
+          recolorAllInMemory();
+        } catch (recolorErr) {
+          renderRecolorPreview();
+        }
+      } catch (e) {
+        statusText.textContent = `Ошибка сопоставления иконок: ${(e && e.message) ? e.message : 'некорректные данные'}`;
+      }
+    };
+
+    window.onManualIconPicked = function(payloadStr) {
+      try {
+        const p = JSON.parse(payloadStr);
+        const app = state.apps.find(a => a.packageName === p.packageName);
+        if (app) {
+          app.matchedIconId = p.iconId;
+          app.matchedIconName = p.iconName;
+          app.matchedThumbB64 = p.thumbB64;
+          app.matchReason = 'Выбрано вручную';
+          render();
+          statusText.textContent = `Иконка назначена для ${app.label}`;
+        }
+      } catch (_) {}
+    };
+
+    function pinSingle(pkg) {
+      const app = state.apps.find(a => a.packageName === pkg);
+      if (!app || !app.matchedIconId) return;
+      if (window.AndroidBridge && window.AndroidBridge.pinAppShortcut) {
+        const ok = window.AndroidBridge.pinAppShortcut(app.packageName, app.label, app.matchedIconId, app.recoloredB64 || '');
+        statusText.textContent = ok
+          ? `Подтверди добавление ярлыка «${app.label}» в системном окне`
+          : `Не удалось создать ярлык для «${app.label}»`;
+      }
+    }
+
+    let pickerTargetPkg = null;
+    const pickerModal = document.getElementById('pickerModal');
+    const pickerTitle = document.getElementById('pickerTitle');
+    const pickerGrid = document.getElementById('pickerGrid');
+
+    function pickManual(pkg) {
+      const app = state.apps.find(a => a.packageName === pkg);
+      pickerTargetPkg = pkg;
+      if (state.galleryIcons && state.galleryIcons.length > 0) {
+        pickerTitle.textContent = `Иконка для: ${app ? app.label : pkg}`;
+        pickerGrid.innerHTML = '';
+        for (const gi of state.galleryIcons) {
+          const tile = document.createElement('div');
+          tile.className = 'pick-tile';
+          tile.innerHTML = `<img src="${gi.thumbB64}" alt="" /><span>${escapeHtml(gi.name)}</span>`;
+          tile.addEventListener('click', () => {
+            if (window.AndroidBridge && window.AndroidBridge.assignLoadedIconToApp) {
+              window.AndroidBridge.assignLoadedIconToApp(pickerTargetPkg, gi.id);
+            }
+            pickerModal.classList.remove('open');
+          });
+          pickerGrid.appendChild(tile);
+        }
+        pickerModal.classList.add('open');
+      } else if (window.AndroidBridge && window.AndroidBridge.pickSingleIconForApp) {
+        window.AndroidBridge.pickSingleIconForApp(pkg);
+      }
+    }
+
+    document.getElementById('pickerExternalBtn').addEventListener('click', () => {
+      const pkg = pickerTargetPkg;
+      pickerModal.classList.remove('open');
+      if (pkg && window.AndroidBridge && window.AndroidBridge.pickSingleIconForApp) {
+        window.AndroidBridge.pickSingleIconForApp(pkg);
+      }
+    });
+
+    document.getElementById('pickerCloseBtn').addEventListener('click', () => {
+      pickerModal.classList.remove('open');
+    });
+
+    function clearMatch(pkg) {
+      const app = state.apps.find(a => a.packageName === pkg);
+      if (!app) return;
+      delete app.matchedIconId;
+      delete app.matchedIconName;
+      delete app.matchedThumbB64;
+      delete app.matchReason;
+      render();
+    }
+
+    function render() {
+      const matchedApps = state.apps.filter(a => !!a.matchedIconId);
+      pinAllBtn.disabled = matchedApps.length === 0;
+      pinAllBtn.textContent = `Создать все подобранные (${matchedApps.length})`;
+
+      const q = state.query.trim().toLowerCase();
+      const filtered = state.apps.filter(a => {
+        if (state.onlyMatched && !a.matchedIconId) return false;
+        if (!q) return true;
+        return a.label.toLowerCase().includes(q) || a.packageName.toLowerCase().includes(q);
+      });
+
+      // Sort matched apps to the top so user sees results immediately
+      filtered.sort((a, b) => {
+        const am = a.matchedIconId ? 1 : 0;
+        const bm = b.matchedIconId ? 1 : 0;
+        if (am !== bm) return bm - am;
+        return a.label.localeCompare(b.label);
+      });
+
+      appList.innerHTML = '';
+      for (const app of filtered) {
+        const card = document.createElement('div');
+        card.className = 'app-card' + (app.matchedIconId ? ' matched' : '');
+
+        const previewSrc = normalizeDataUrl(app.recoloredB64 || app.matchedThumbB64 || app.defaultIconB64);
+        const leftSrc = normalizeDataUrl(app.defaultIconB64);
+        card.innerHTML = `
+          <div class="ico-pair">
+            <img class="ico" src="${leftSrc}" alt="" />
+            <span class="arrow">→</span>
+            <img class="ico" src="${previewSrc}" alt="" />
+          </div>
+          <div class="info">
+            <div class="title">${escapeHtml(app.label)}</div>
+            <div class="pkg">${escapeHtml(app.packageName)}</div>
+            ${app.matchedIconId ? `<div class="badge">${escapeHtml(app.matchReason || 'Подобрано')}</div>` : ''}
+          </div>
+          <div class="actions">
+            ${app.matchedIconId
+              ? `<button class="mini-btn primary" data-pin="${escapeHtml(app.packageName)}">Создать</button>
+                 <button class="mini-btn" data-manual="${escapeHtml(app.packageName)}">Заменить</button>
+                 <button class="mini-btn" data-clear="${escapeHtml(app.packageName)}">Убрать</button>`
+              : `<button class="mini-btn" data-manual="${escapeHtml(app.packageName)}">Выбрать</button>`
+            }
+          </div>
+        `;
+        appList.appendChild(card);
+      }
+
+      appList.querySelectorAll('[data-pin]').forEach(btn => {
+        btn.addEventListener('click', () => pinSingle(btn.getAttribute('data-pin')));
+      });
+      appList.querySelectorAll('[data-clear]').forEach(btn => {
+        btn.addEventListener('click', () => clearMatch(btn.getAttribute('data-clear')));
+      });
+      appList.querySelectorAll('[data-manual]').forEach(btn => {
+        btn.addEventListener('click', () => pickManual(btn.getAttribute('data-manual')));
+      });
+    }
+
+    function escapeHtml(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    document.getElementById('pickGalleryBtn').addEventListener('click', () => {
+      if (window.AndroidBridge) window.AndroidBridge.pickGalleryImages();
+    });
+
+    document.getElementById('pickFolderBtn').addEventListener('click', () => {
+      if (window.AndroidBridge) window.AndroidBridge.pickIconsFolder();
+    });
+
+    filterMatchedBtn.addEventListener('click', () => {
+      state.onlyMatched = !state.onlyMatched;
+      filterMatchedBtn.textContent = `Только подобранные: ${state.onlyMatched ? 'ВКЛ' : 'ВЫКЛ'}`;
+      render();
+    });
+
+    searchInput.addEventListener('input', (e) => {
+      state.query = e.target.value || '';
+      render();
+    });
+
+    pinAllBtn.addEventListener('click', async () => {
+      const queue = state.apps.filter(a => !!a.matchedIconId);
+      if (!queue.length) return;
+      for (let i = 0; i < queue.length; i++) {
+        const app = queue[i];
+        statusText.textContent = `(${i + 1}/${queue.length}) Подтверди ярлык: ${app.label}`;
+        if (window.AndroidBridge) {
+          window.AndroidBridge.pinAppShortcut(app.packageName, app.label, app.matchedIconId);
+        }
+        await new Promise(r => setTimeout(r, 1400));
+      }
+      statusText.textContent = `Отправлено запросов на создание ярлыков: ${queue.length}`;
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (window.AndroidBridge && window.AndroidBridge.scanApps) {
+        window.AndroidBridge.scanApps();
+      }
+    });
+
+    let bgHex = '#2A2438';
+    let iconHex = '#FFFFFF';
+    let noBg = false;
+    let colorTarget = 'bg'; // 'bg' | 'icon'
+    let currentAccentHex = bgHex;
+
+    const paletteSection = document.getElementById('paletteSection');
+    const shortcutsSection = document.getElementById('shortcutsSection');
+    const tabPaletteBtn = document.getElementById('tabPaletteBtn');
+    const tabShortcutsBtn = document.getElementById('tabShortcutsBtn');
+    const targetBgBtn = document.getElementById('targetBgBtn');
+    const targetIconBtn = document.getElementById('targetIconBtn');
+    const bgHexBadge = document.getElementById('bgHexBadge');
+    const iconHexBadge = document.getElementById('iconHexBadge');
+    const noBgCheckbox = document.getElementById('noBgCheckbox');
+    const recolorPreviewGrid = document.getElementById('recolorPreviewGrid');
+    const wheelModal = document.getElementById('wheelModal');
+    const wheelWrap = document.getElementById('wheelWrap');
+    const wheelCursor = document.getElementById('wheelCursor');
+    const wheelPreviewBox = document.getElementById('wheelPreviewBox');
+    const wheelHexText = document.getElementById('wheelHexText');
+    const wheelHslText = document.getElementById('wheelHslText');
+    const activeHexLabel = document.getElementById('activeHexLabel');
+
+    function switchModeTab(tab) {
+      const isPalette = tab === 'palette';
+      paletteSection.style.display = isPalette ? 'block' : 'none';
+      shortcutsSection.style.display = isPalette ? 'none' : 'block';
+      tabPaletteBtn.classList.toggle('active', isPalette);
+      tabShortcutsBtn.classList.toggle('active', !isPalette);
+      if (!isPalette && typeof render === 'function') {
+        render();
+      } else if (isPalette) {
+        renderRecolorPreview();
+      }
+    }
+
+    tabPaletteBtn.addEventListener('click', () => switchModeTab('palette'));
+    tabShortcutsBtn.addEventListener('click', () => switchModeTab('shortcuts'));
+    document.getElementById('goShortcutsBtn').addEventListener('click', () => switchModeTab('shortcuts'));
+
+    const hexDirectInput = document.getElementById('hexDirectInput');
+
+    function parseAndNormalizeHex(raw) {
+      if (!raw) return null;
+      let s = raw.trim();
+      if (!s.startsWith('#')) s = '#' + s;
+      if (/^#[0-9a-fA-F]{3}$/.test(s)) {
+        const r = s[1], g = s[2], b = s[3];
+        s = '#' + r + r + g + g + b + b;
+      }
+      if (!/^#[0-9a-fA-F]{6}$/.test(s)) return null;
+      return s.toUpperCase();
+    }
+
+    function setColorTarget(target) {
+      colorTarget = target;
+      targetBgBtn.classList.toggle('active', target === 'bg');
+      targetIconBtn.classList.toggle('active', target === 'icon');
+      currentAccentHex = target === 'bg' ? bgHex : iconHex;
+      if (hexDirectInput) hexDirectInput.value = currentAccentHex;
+      activeHexLabel.textContent = `Цель: ${target === 'bg' ? 'Фон' : 'Сама иконка'} (${currentAccentHex})`;
+    }
+
+    targetBgBtn.addEventListener('click', () => setColorTarget('bg'));
+    targetIconBtn.addEventListener('click', () => setColorTarget('icon'));
+
+    noBgCheckbox.addEventListener('change', () => {
+      noBg = noBgCheckbox.checked;
+      recolorAllInMemory();
+    });
+
+    function drawRoundedRect(ctx, x, y, w, h, r) {
+      const rad = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rad, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rad);
+      ctx.arcTo(x + w, y + h, x, y + h, rad);
+      ctx.arcTo(x, y + h, x, y, rad);
+      ctx.arcTo(x, y, x + w, y, rad);
+      ctx.closePath();
+    }
+
+    let recolorMode = 'photo2'; // 'photo2' | 'adaptive' | 'strict2'
+
+    // Build 256-entry LUTs for fast Uint32Array pixel manipulation
+    function buildTintLut(targetRgb, mode) {
+      const lutR = new Uint8Array(256);
+      const lutG = new Uint8Array(256);
+      const lutB = new Uint8Array(256);
+      for (let i = 0; i < 256; i++) {
+        const lum = i / 255;
+        if (mode === 'photo2') {
+          // Photo2 style: warm/pastel-lifted glyph over rich background so gear, ring & hole remain distinct
+          const lift = 0.55 + 0.45 * lum;
+          const pastelBoost = 68;
+          lutR[i] = Math.min(255, Math.round(targetRgb.r * lift + pastelBoost * (1 - lum * 0.4)));
+          lutG[i] = Math.min(255, Math.round(targetRgb.g * lift + pastelBoost * (1 - lum * 0.4)));
+          lutB[i] = Math.min(255, Math.round(targetRgb.b * lift + pastelBoost * (1 - lum * 0.4)));
+        } else if (mode === 'strict2') {
+          const shaped = Math.pow(lum, 0.85);
+          lutR[i] = Math.min(255, Math.round(targetRgb.r * shaped + (i > 210 ? (i - 210) * 0.6 : 0)));
+          lutG[i] = Math.min(255, Math.round(targetRgb.g * shaped + (i > 210 ? (i - 210) * 0.6 : 0)));
+          lutB[i] = Math.min(255, Math.round(targetRgb.b * shaped + (i > 210 ? (i - 210) * 0.6 : 0)));
+        } else {
+          const factor = 0.25 + 0.75 * lum;
+          lutR[i] = Math.min(255, Math.round(targetRgb.r * factor));
+          lutG[i] = Math.min(255, Math.round(targetRgb.g * factor));
+          lutB[i] = Math.min(255, Math.round(targetRgb.b * factor));
+        }
+      }
+      return { lutR, lutG, lutB };
+    }
+
+    function recolorIconDataUrl(srcDataUrl, cb) {
+      const cleanSrc = normalizeDataUrl(srcDataUrl);
+      if (!cleanSrc) {
+        cb('');
+        return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const size = 256;
+          const outCanvas = document.createElement('canvas');
+          outCanvas.width = size;
+          outCanvas.height = size;
+          const outCtx = outCanvas.getContext('2d');
+          outCtx.clearRect(0, 0, size, size);
+
+          if (!noBg) {
+            const bgRgb = hexToRgb(bgHex);
+            outCtx.save();
+            drawRoundedRect(outCtx, 8, 8, size - 16, size - 16, 56);
+            outCtx.fillStyle = `rgb(${bgRgb.r},${bgRgb.g},${bgRgb.b})`;
+            outCtx.fill();
+            outCtx.restore();
+          }
+
+          const pad = noBg ? 10 : 36;
+          const inner = size - pad * 2;
+          const workCanvas = document.createElement('canvas');
+          workCanvas.width = inner;
+          workCanvas.height = inner;
+          const wCtx = workCanvas.getContext('2d');
+          wCtx.clearRect(0, 0, inner, inner);
+          wCtx.drawImage(img, 0, 0, inner, inner);
+
+          const imgData = wCtx.getImageData(0, 0, inner, inner);
+          const u32 = new Uint32Array(imgData.data.buffer);
+          const iconRgb = hexToRgb(iconHex);
+          const { lutR, lutG, lutB } = buildTintLut(iconRgb, recolorMode);
+
+          // Little-endian ABGR layout in Uint32Array
+          for (let idx = 0; idx < u32.length; idx++) {
+            const px = u32[idx];
+            const a = (px >>> 24) & 255;
+            if (a === 0) continue;
+            const r = px & 255;
+            const g = (px >>> 8) & 255;
+            const b = (px >>> 16) & 255;
+            const luma = Math.min(255, Math.max(0, Math.round(0.299 * r + 0.587 * g + 0.114 * b)));
+            const nr = lutR[luma];
+            const ng = lutG[luma];
+            const nb = lutB[luma];
+            u32[idx] = ((a & 255) << 24) | ((nb & 255) << 16) | ((ng & 255) << 8) | (nr & 255);
+          }
+
+          wCtx.putImageData(imgData, 0, 0);
+          outCtx.drawImage(workCanvas, pad, pad);
+          cb(outCanvas.toDataURL('image/png'));
+        } catch (_) {
+          cb(cleanSrc);
+        }
+      };
+      img.onerror = () => cb(cleanSrc);
+      img.src = cleanSrc;
+    }
+
+    function recolorAllInMemory() {
+      if (!state.galleryIcons || state.galleryIcons.length === 0) {
+        renderRecolorPreview();
+        return;
+      }
+      let remaining = state.galleryIcons.length;
+      state.galleryIcons.forEach((gi, idx) => {
+        if (!gi.origB64) {
+          gi.origB64 = normalizeDataUrl(gi.thumbB64);
+        }
+        const baseSrc = gi.origB64;
+        recolorIconDataUrl(baseSrc, (outDataUrl) => {
+          const safeOut = outDataUrl || baseSrc;
+          state.galleryIcons[idx].recoloredB64 = safeOut;
+          state.galleryIcons[idx].thumbB64 = safeOut;
+          state.apps.forEach(app => {
+            if (app.matchedIconId === gi.id) {
+              app.recoloredB64 = safeOut;
+              app.matchedThumbB64 = safeOut;
+            }
+          });
+          remaining--;
+          if (remaining === 0) {
+            renderRecolorPreview();
+            if (typeof render === 'function') render();
+            statusText.textContent = `Перекрашено (${recolorMode}): ${state.galleryIcons.length} ик. (Фон: ${noBg ? 'прозрачный' : bgHex}, Иконка: ${iconHex})`;
+          }
+        });
+      });
+    }
+
+    function renderRecolorPreview() {
+      if (!recolorPreviewGrid) return;
+      const items = state.galleryIcons.slice(0, 24);
+      recolorPreviewGrid.innerHTML = items.map(gi => {
+        const src = gi.recoloredB64 || gi.thumbB64 || '';
+        return `<div class="recolor-card">
+          <img src="${src}" alt="" />
+          <div class="recolor-name">${gi.name || ''}</div>
+        </div>`;
+      }).join('');
+    }
+
+    document.getElementById('applyRecolorAllBtn').addEventListener('click', () => {
+      recolorAllInMemory();
+    });
+
+    const recolorModeSelect = document.getElementById('recolorModeSelect');
+    if (recolorModeSelect) {
+      recolorModeSelect.addEventListener('change', () => {
+        const val = recolorModeSelect.value;
+        recolorMode = (val === 'strict2' || val === 'adaptive' || val === 'photo2') ? val : 'photo2';
+        recolorAllInMemory();
+      });
+    }
+    const presetPhoto2Btn = document.getElementById('presetPhoto2Btn');
+    if (presetPhoto2Btn) {
+      presetPhoto2Btn.addEventListener('click', () => {
+        noBg = false;
+        noBgCheckbox.checked = false;
+        bgHex = '#593E35';
+        iconHex = '#E6C4AE';
+        recolorMode = 'photo2';
+        if (recolorModeSelect) recolorModeSelect.value = 'photo2';
+        bgHexBadge.textContent = bgHex;
+        iconHexBadge.textContent = iconHex;
+        if (hexDirectInput) hexDirectInput.value = (colorTarget === 'bg' ? bgHex : iconHex);
+        activeHexLabel.textContent = `Цель: ${colorTarget === 'bg' ? 'Фон' : 'Сама иконка'} (${colorTarget === 'bg' ? bgHex : iconHex})`;
+        recolorAllInMemory();
+      });
+    }
+
+
+    function hsvToHex(h, s, v) {
+      h = ((h % 360) + 360) % 360;
+      const c = v * s;
+      const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+      const m = v - c;
+      let rp = 0, gp = 0, bp = 0;
+      if (h < 60) { rp = c; gp = x; }
+      else if (h < 120) { rp = x; gp = c; }
+      else if (h < 180) { gp = c; bp = x; }
+      else if (h < 240) { gp = x; bp = c; }
+      else if (h < 300) { rp = x; bp = c; }
+      else { rp = c; bp = x; }
+      const toHex = n => Math.round((n + m) * 255).toString(16).padStart(2, '0').toUpperCase();
+      return '#' + toHex(rp) + toHex(gp) + toHex(bp);
+    }
+
+    function applySelectedColor(hex) {
+      const norm = parseAndNormalizeHex(hex) || hex.toUpperCase();
+      currentAccentHex = norm;
+      if (colorTarget === 'bg') {
+        bgHex = norm;
+        bgHexBadge.textContent = norm;
+      } else {
+        iconHex = norm;
+        iconHexBadge.textContent = norm;
+      }
+      if (hexDirectInput) hexDirectInput.value = norm;
+      activeHexLabel.textContent = `Цель: ${colorTarget === 'bg' ? 'Фон' : 'Сама иконка'} (${norm})`;
+      document.documentElement.style.setProperty('--accent', iconHex !== '#FFFFFF' ? iconHex : bgHex);
+      recolorAllInMemory();
+    }
+
+    if (hexDirectInput) {
+      const commitHexInput = () => {
+        const parsed = parseAndNormalizeHex(hexDirectInput.value);
+        if (parsed) {
+          applySelectedColor(parsed);
+        }
+      };
+      hexDirectInput.addEventListener('change', commitHexInput);
+      hexDirectInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          commitHexInput();
+          hexDirectInput.blur();
+        }
+      });
+    }
+
+    function updateWheelFromPoint(clientX, clientY) {
+      const rect = wheelWrap.getBoundingClientRect();
+      const r = rect.width / 2;
+      let dx = clientX - (rect.left + r);
+      let dy = clientY - (rect.top + r);
+      const dist = Math.min(r, Math.hypot(dx, dy));
+      const angleRad = Math.atan2(dy, dx);
+      const clampedX = r + Math.cos(angleRad) * dist;
+      const clampedY = r + Math.sin(angleRad) * dist;
+
+      wheelCursor.style.left = `${clampedX}px`;
+      wheelCursor.style.top = `${clampedY}px`;
+
+      const hue = ((angleRad * 180 / Math.PI) + 360) % 360;
+      const sat = Math.min(1, dist / (r * 0.92));
+      const hex = hsvToHex(hue, sat, 1);
+      wheelPreviewBox.style.background = hex;
+      wheelHexText.textContent = hex;
+      wheelHslText.textContent = `H: ${Math.round(hue)}° S: ${Math.round(sat * 100)}%`;
+      currentAccentHex = hex;
+    }
+
+    let draggingWheel = false;
+    wheelWrap.addEventListener('pointerdown', e => {
+      draggingWheel = true;
+      wheelWrap.setPointerCapture(e.pointerId);
+      updateWheelFromPoint(e.clientX, e.clientY);
+    });
+    wheelWrap.addEventListener('pointermove', e => {
+      if (!draggingWheel) return;
+      updateWheelFromPoint(e.clientX, e.clientY);
+    });
+    wheelWrap.addEventListener('pointerup', () => { draggingWheel = false; });
+
+    document.getElementById('openWheelBtn').addEventListener('click', () => {
+      wheelPreviewBox.style.background = currentAccentHex;
+      wheelHexText.textContent = currentAccentHex;
+      wheelModal.classList.add('open');
+    });
+    document.getElementById('wheelApplyBtn').addEventListener('click', () => {
+      applySelectedColor(currentAccentHex);
+      wheelModal.classList.remove('open');
+    });
+    document.getElementById('wheelCloseBtn').addEventListener('click', () => {
+      wheelModal.classList.remove('open');
+    });
+    document.querySelectorAll('.swatch-dot').forEach(dot => {
+      dot.addEventListener('click', () => {
+        applySelectedColor(dot.getAttribute('data-hex'));
+      });
+    });
+  </script>
+</body>
+</html>
